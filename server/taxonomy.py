@@ -174,7 +174,7 @@ def build_remap_mapping(
     return mapping
 
 
-def apply_remap(reference_array: Any, mapping: dict[int, int]) -> Any:
+def apply_remap(reference_array: Any, mapping: dict[int, int]) -> np.ndarray:
     """Remap reference label IDs according to the mapping.
 
     Returns a new array with IDs remapped. IDs not in the mapping are kept as-is.

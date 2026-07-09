@@ -78,6 +78,17 @@ def hausdorff_distance(
     reference_mask: np.ndarray,
     spacing: Iterable[float] | None = None,
 ) -> float | None:
+    """Symmetric surface Hausdorff distance in mm.
+
+    Cropped to the union of the two masks (1 crop + 2 EDT per label —
+    one `distance_transform_edt` per direction), then returns the
+    max of the bidirectional max surface distances. The result is
+    numerically equivalent to `server.main.hausdorff_distance_full()`
+    / the `hd` field of `server.main.surface_distances()` to within
+    `1e-9` for the same input masks, spacing, and surface-extraction
+    convention. Kept as a standalone implementation so the offline
+    CLI can be exercised without importing the FastAPI app.
+    """
     if not bool(prediction_mask.any()) and not bool(reference_mask.any()):
         return None
     if not bool(prediction_mask.any()) or not bool(reference_mask.any()):
