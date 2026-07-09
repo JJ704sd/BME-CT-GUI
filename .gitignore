@@ -16,3 +16,10 @@ nnunetv2_files/
 .env
 .env.*
 *.log
+
+# mavis runtime artifacts (keep out of repo)
+.mavis/
+
+# team plan worktrees and runtime plan logs
+.worktrees/
+plans/
