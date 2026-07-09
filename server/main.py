@@ -1530,10 +1530,6 @@ def validate_against_custom_label(prediction_path: Path, label_path: Path, label
   return result
 
 
-def model_ready() -> bool:
-  return bool(get_model_state()["ready"])
-
-
 def get_model_state(runtime_target: str | None = None) -> dict[str, Any]:
   checkpoint_source = get_checkpoint_source()
   checkpoint_args = load_checkpoint_init_args()
@@ -2093,40 +2089,6 @@ def push_event(job: Job, event: dict[str, Any]) -> None:
     if event.get("type") in {"progress", "complete"}:
       job.progress = int(event.get("progress", job.progress))
       job.stage = str(event.get("stage", job.stage))
-
-
-def run_debug_job(job_id: str, input_path: Path) -> None:
-  with jobs_lock:
-    job = jobs[job_id]
-    job.status = "running"
-    job.started_at = time.time()
-  stages = [
-    (12, "接收 NIfTI 原图"),
-    (28, "检查 nnUNetv2 模型配置"),
-    (48, "载入本地权重与标签映射"),
-    (68, "执行调试推理任务"),
-    (88, "写出多标签分割结果"),
-  ]
-  try:
-    for progress, stage in stages:
-      push_event(job, {"type": "progress", "progress": progress, "stage": stage})
-      time.sleep(0.35)
-    source_label = DEBUG_LABEL if DEBUG_LABEL.exists() else FALLBACK_LABEL
-    if not source_label.exists():
-      raise RuntimeError("未找到本地调试标签 NIfTI，无法生成分割结果。")
-    result_path = input_path.parent / f"{job_id}_seg.nii.gz"
-    shutil.copyfile(source_label, result_path)
-    with jobs_lock:
-      job.result_path = result_path
-      job.status = "succeeded"
-      job.completed_at = time.time()
-    push_event(job, {"type": "complete", "progress": 100, "stage": "分割结果已生成"})
-  except Exception as exc:
-    with jobs_lock:
-      job.status = "failed"
-      job.error = str(exc)
-      job.completed_at = time.time()
-    push_event(job, {"type": "error", "message": str(exc)})
 
 
 def get_process_tail(process: subprocess.CompletedProcess[str]) -> str:

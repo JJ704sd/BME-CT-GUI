@@ -169,7 +169,7 @@ def seed_flare22_validation(checkpoint_sha: str) -> Path | None:
     Returns the validation_summary.json path on success, None if no FLARE cache
     source or remapped reference is available.
     """
-    import importlib.util
+    import importlib
     import sys
 
     flare = check_flare()
