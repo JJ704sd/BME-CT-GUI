@@ -6,17 +6,23 @@ const readmePath = new URL("../README.md", import.meta.url);
 const registryPath = new URL("../reference_cases.example.json", import.meta.url);
 const metricsSummaryPath = new URL("../SEGMENTATION_METRICS_SUMMARY.md", import.meta.url);
 const codeModuleGuidePath = new URL("../CODE_MODULE_GUIDE.md", import.meta.url);
+const runbookPath = new URL("../docs/local-cache-demo-runbook.md", import.meta.url);
+const recentRoundsPath = new URL("../SEGMENTATION_RECENT_ROUNDS.md", import.meta.url);
 
 assert.equal(existsSync(acceptancePath), true, "ACCEPTANCE.md should document the three-goal验收包");
 assert.equal(existsSync(readmePath), true, "README.md should document current local inference controls");
 assert.equal(existsSync(registryPath), true, "reference_cases.example.json should show how to register more than AMOS");
 assert.equal(existsSync(metricsSummaryPath), true, "SEGMENTATION_METRICS_SUMMARY.md should document reusable segmentation metrics");
 assert.equal(existsSync(codeModuleGuidePath), true, "CODE_MODULE_GUIDE.md should support module-level code walkthroughs");
+assert.equal(existsSync(runbookPath), true, "docs/local-cache-demo-runbook.md should exist");
+assert.equal(existsSync(recentRoundsPath), true, "SEGMENTATION_RECENT_ROUNDS.md should exist");
 
 const acceptance = readFileSync(acceptancePath, "utf8");
 const readme = readFileSync(readmePath, "utf8");
 const metricsSummary = readFileSync(metricsSummaryPath, "utf8");
 const codeModuleGuide = readFileSync(codeModuleGuidePath, "utf8");
+const runbook = readFileSync(runbookPath, "utf8");
+const recentRounds = readFileSync(recentRoundsPath, "utf8");
 const registry = JSON.parse(readFileSync(registryPath, "utf8")) as {
   samples?: Array<Record<string, unknown>>;
 };
@@ -87,3 +93,35 @@ for (const required of [
 ]) {
   assert.equal(codeModuleGuide.includes(required), true, `CODE_MODULE_GUIDE.md should mention ${required}`);
 }
+
+// 2026-07-09 Track 3 文档综合巡检：过期文件引用与漂移收口守护
+assert.equal(
+  runbook.includes("seed_demo_cache.py"),
+  true,
+  "docs/local-cache-demo-runbook.md should reference the current seed_demo_cache.py script (replaces obsolete seed_amos_cache.py from 2026-06-01)"
+);
+assert.equal(
+  runbook.includes("seed_amos_cache.py"),
+  false,
+  "docs/local-cache-demo-runbook.md must NOT reference the deleted seed_amos_cache.py script"
+);
+assert.equal(
+  recentRounds.includes("stomach 0.556"),
+  true,
+  "SEGMENTATION_RECENT_ROUNDS.md should mention stomach 0.556 (the 2026-06-05 AMOS 0117 decision context)"
+);
+assert.equal(
+  recentRounds.includes("b3c528cc9e20"),
+  true,
+  "SEGMENTATION_RECENT_ROUNDS.md should reference b3c528cc9e20 (the formal AMOS baseline mean Dice 0.924780)"
+);
+assert.equal(
+  recentRounds.includes("0.924780"),
+  true,
+  "SEGMENTATION_RECENT_ROUNDS.md should include the 0.924780 mean Dice figure (formal AMOS baseline)"
+);
+assert.equal(
+  recentRounds.includes("tools/seed_demo_cache.py"),
+  true,
+  "SEGMENTATION_RECENT_ROUNDS.md should reference the current seed_demo_cache.py tool (not the obsolete seed_amos_cache.py)"
+);
