@@ -4,6 +4,8 @@ import argparse
 import hashlib
 import json
 import math
+import os
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -396,8 +398,24 @@ def load_nifti(path: Path) -> tuple[np.ndarray, tuple[float, ...]]:
 
 
 def default_dataset_json() -> Path:
-    root = Path(__file__).resolve().parents[1]
-    return root.parent / "nnUNet_results" / "Dataset001_FLARE" / "nnUNetTrainer__nnUNetPlans__2d" / "dataset.json"
+  """Best-effort default location of the AMOS/FLARE ``dataset.json``.
+
+  Honours ``SEGMENTATION_NNUNET_RESULTS`` (set by reviewers who followed
+  RUN_ON_OTHER_PC.md and pointed the prototype at a custom nnUNet layout)
+  and falls back to the canonical sibling ``nnUNet_results`` directory when
+  the env var is unset. Accepts either absolute or relative paths and
+  resolves symlinks so the lookup survives ``..`` segments.
+
+  The constant only matters when the caller does not pass
+  ``--dataset-json`` explicitly; a missing file is reported by the CLI with
+  a friendlier error message than the previous hard-coded D:\\\\ path.
+  """
+  env_root = os.environ.get("SEGMENTATION_NNUNET_RESULTS")
+  if env_root and env_root.strip():
+    candidate = Path(env_root.strip()).expanduser() / "Dataset001_FLARE" / "nnUNetTrainer__nnUNetPlans__2d" / "dataset.json"
+    return candidate.resolve()
+  root = Path(__file__).resolve().parents[1]
+  return (root.parent / "nnUNet_results" / "Dataset001_FLARE" / "nnUNetTrainer__nnUNetPlans__2d" / "dataset.json").resolve()
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -417,8 +435,26 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
-    prediction, prediction_spacing = load_nifti(args.prediction)
-    reference, reference_spacing = load_nifti(args.reference)
+    missing = [str(p) for p in (args.prediction, args.reference) if not p.exists()]
+    if missing:
+        print(
+            "ERROR: input file(s) not found: " + ", ".join(missing) + "\n"
+            "  --prediction and --reference must both point to readable NIfTI files.\n"
+            "  Use --help to see the full CLI contract.",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        prediction, prediction_spacing = load_nifti(args.prediction)
+        reference, reference_spacing = load_nifti(args.reference)
+    except Exception as exc:
+        print(
+            f"ERROR: failed to load NIfTI inputs: {exc}\n"
+            "  Verify that nibabel is installed in the active Python environment\n"
+            "  and that the prediction/reference files are valid .nii or .nii.gz.",
+            file=sys.stderr,
+        )
+        return 2
     labels, labels_source = load_labels(prediction, reference, args.dataset_json, args.labels_json)
     report = compute_segmentation_metrics(
         prediction,
