@@ -38,10 +38,31 @@ except ModuleNotFoundError:
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = ROOT.parent
-NNUNET_FILES = ROOT / "nnunetv2_files"
-NNUNET_RESULTS = PROJECT_ROOT / "nnUNet_results"
-NNUNET_RAW = PROJECT_ROOT / "nnUNet_raw"
-NNUNET_PREPROCESSED = PROJECT_ROOT / "nnUNet_preprocessed"
+
+
+def _resolve_nnunet_path(env_name: str, fallback: Path) -> Path:
+  """Return an nnUNet layout path, optionally overridden by ``env_name``.
+
+  Added in the 2026-07-09 deploy-config hygiene audit so reviewers can run the
+  GUI on a machine where the default parent-directory layout
+  (``<repo>/../nnUNet_raw`` etc.) does not exist. Setting one of the
+  ``SEGMENTATION_NNUNET_*`` environment variables points the constant at an
+  arbitrary location. If the env var is unset or empty, the original hard-coded
+  fallback is preserved so existing dev machines keep working without action.
+
+  Pure addition — no call-site needs to change because the constants still
+  resolve to ``pathlib.Path`` instances.
+  """
+  raw = os.environ.get(env_name)
+  if raw and raw.strip():
+    return Path(raw.strip()).expanduser().resolve()
+  return fallback
+
+
+NNUNET_FILES = _resolve_nnunet_path("SEGMENTATION_NNUNET_FILES", ROOT / "nnunetv2_files")
+NNUNET_RAW = _resolve_nnunet_path("SEGMENTATION_NNUNET_RAW", PROJECT_ROOT / "nnUNet_raw")
+NNUNET_PREPROCESSED = _resolve_nnunet_path("SEGMENTATION_NNUNET_PREPROCESSED", PROJECT_ROOT / "nnUNet_preprocessed")
+NNUNET_RESULTS = _resolve_nnunet_path("SEGMENTATION_NNUNET_RESULTS", PROJECT_ROOT / "nnUNet_results")
 WORK_DIR = ROOT / "server" / "work"
 
 DEBUG_LABEL = NNUNET_FILES / "amos_0117(2).nii.gz"
@@ -75,7 +96,10 @@ FLARE_CHECKPOINT = FLARE_MODEL_DIR / "fold_0" / "checkpoint_best.pth"
 RUNTIME_MODEL_DIR = WORK_DIR / "runtime_model" / "nnUNetTrainer__nnUNetPlans__2d"
 RUNTIME_CHECKPOINT = RUNTIME_MODEL_DIR / "fold_0" / "checkpoint_best.pth"
 NNUNET_PREDICT_COMMAND = PROJECT_ROOT / "nnunet_env" / "Scripts" / "nnUNetv2_predict_from_modelfolder.exe"
-NNUNET_PYTHON_COMMAND = PROJECT_ROOT / "nnunet_env" / "Scripts" / "python.exe"
+NNUNET_PYTHON_COMMAND = _resolve_nnunet_path(
+  "SEGMENTATION_NNUNET_PYTHON",
+  PROJECT_ROOT / "nnunet_env" / "Scripts" / "python.exe",
+)
 PERSISTENT_WORKER_SCRIPT = ROOT / "server" / "persistent_nnunet_worker.py"
 NNUNET_PREDICT_ENTRYPOINT = (
   "import sys; "
