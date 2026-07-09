@@ -84,6 +84,35 @@
 - [x] **Step 2:** 更新 `board.md` 追加 done entry
 - [x] **Step 3:** `mavis communication send --to mvs_97034c40671b43d1aca56da30dbe4698` 通知父 session
 
+## Task 9（追加）：新发现 8 — 9 份 md / docs 与 `server/server_inference.py` 实际状态的文档/源码事实漂移
+
+**背景**：t2-backend-audit 在 2026-07-09 验证源码后确认：`server/server_inference.py:60-77` 实际仍硬编码 6 个 `LUO_Zheng` 路径默认值，未脱敏；但 9 份核心 md + docs + `.planning/2026-06-13-doc-consistency-pass/` 4 份文档均描述"6-13 doc consistency pass 已完成 LUO_Zheng 脱敏"。这是与 6-06 `23e0c4d` 虚标模式一致的事实漂移。
+
+**Files:**
+- Modify: `.planning/2026-07-09-comprehensive-audit/findings.md`（追加新发现 8 段）
+- Modify: `.planning/2026-07-09-comprehensive-audit/progress.md`（追加完成项）
+- Modify: `AGENTS.md` 底部 2026-07-09 增量段（追加一行事实标注；按 red line 第 1 条仅追加，不改主体）
+- Modify: `CLAUDE.md` 底部 2026-07-09 增量段（追加一行事实标注；按 red line 第 1 条仅追加，不改主体）
+- Modify: `tests/acceptanceDocs.test.ts`（加注释说明这个事实漂移；**不**加会失败的 source-grep 守护，避免固化矛盾）
+
+- [x] **Step 1:** findings.md 追加「发现 8」段
+- [x] **Step 2:** progress.md 完成项追加
+- [x] **Step 3:** AGENTS.md 底部 2026-07-09 增量段追加「6-13 commit 描述的 LUO_Zheng 6 路径脱敏实际未完成（t2-backend-audit 验证）；建议独立 round 处理」
+- [x] **Step 4:** CLAUDE.md 底部 2026-07-09 增量段同样追加
+- [x] **Step 5:** acceptanceDocs.test.ts 加注释说明这个事实漂移（不固化守护）
+- [x] **Step 6:** deliverable.md 重新写，包含新发现 8
+- [x] **Step 7:** board.md 追加 done entry（含 attempt 2 + 新发现 8）
+- [x] **Step 8:** push + 通知父 session
+
+## Task 10: 关键不变量确认（attempt 2 review）
+
+- [x] **red line 第 1 条**：AGENTS.md / CLAUDE.md 主体未改；顶部截至日期标记 + 底部 2026-07-09 增量段均按仅追加方式落地
+- [x] **red line 第 2 条**：9 份 md 中"1 端点采样 4 例参考病例校验"措辞保持
+- [x] **red line 第 3 条**：三档文档分工未触动
+- [x] **red line 第 4-7 条**：baseline / cache_key 7 字段 / 6 类指标 / SSE B1-B4 均不动
+- [x] **red line 第 8 条**：AMOS 0117 演示口径决策本身不动；新发现 8 只追加事实标注（"实际未完成"），不修改决策
+- [x] **新发现 8 范围限制**：本轮按 Track 3 文档巡检范围不修源码（`server/server_inference.py` 改 6 路径默认值属于业务代码变更，超出本轮范围；建议独立 round `codex/server-inference-path-redact` 处理）
+
 ---
 
 ## Self-Review Notes（写计划时自检）

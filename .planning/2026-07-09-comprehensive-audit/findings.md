@@ -65,6 +65,28 @@
 
 **修复**：保留 6-06 demo-day-wrapup 中"4 端点"措辞不动（仅在 6-13 doc-consistency-pass/findings.md 已记录漂移发现）；本轮新增的 `.planning/2026-07-09-comprehensive-audit/` 不重复 6-13 的 lesson。
 
+## 发现 8：9 份 md / docs 描述"6-13 已脱敏 LUO_Zheng"，但 `server/server_inference.py` 实际仍硬编码 6 路径默认值
+
+**背景**：本轮第二次通读 + t2-backend-audit 验证后新发现。9 份核心 md（README.md / README.zh-CN.md / AGENTS.md / CLAUDE.md / ACCEPTANCE.md / REVIEW.md / CODE_MODULE_GUIDE.md / SEGMENTATION_EXPERIMENT_COMPARISON.md / SEGMENTATION_METRICS_SUMMARY.md）+ `docs/competition/BME_COMPETITION_GUIDE.md` / `.planning/2026-06-13-doc-consistency-pass/{findings,explanation,task_plan}.md` / `.planning/2026-07-09-comprehensive-audit/explanation.md` 都在描述"6-13 doc consistency pass（commit `9d2d147` / `cf382db`）已经把 `server/server_inference.py` 6 个 server 路径默认值从 `/mnt/data0/LUO_Zheng/...` 改为 `<需设置 SEGMENTATION_SERVER_* 环境变量>` 占位符，并把 `tests/backendState.test.py` 31 处 fixture 替换为 `user_eval`"。
+
+**事实**（t2-backend-audit 实测验证，2026-07-09 board.md entry）：
+- `server/server_inference.py:60-77` 实际仍硬编码 6 个路径默认值：
+  - L60: `SEGMENTATION_SERVER_NNUNET_RAW` → `/mnt/data0/LUO_Zheng/nnUNet_raw`
+  - L61: `SEGMENTATION_SERVER_NNUNET_RESULTS` → `/mnt/data0/LUO_Zheng/nnUNet_results`
+  - L70: `SEGMENTATION_SERVER_EVALUATE_SCRIPT` → `/mnt/data0/LU0_Zheng/evaluate_full.py`
+  - L71: `SEGMENTATION_SERVER_LABELS_DIR` → `/mnt/data0/LUO_Zheng/amos22/amos22/labelsVa`
+  - L75: `SEGMENTATION_SERVER_NNUNET_PREPROCESSED` → `/mnt/data0/LU0_Zheng/nnUNet_preprocessed`
+  - L77: `SEGMENTATION_SERVER_OUTPUT_ROOT` → `/mnt/data0/LUO_Zheng/result/gui_jobs`
+- `tests/backendState.test.py:86-121` 测试名仍是 `test_server_inference_config_reads_luozheng_runtime_env`（未替换为 `user_eval`），断言 hardcoded path 仍命中。
+- 这是与 6-06 `23e0c4d` 虚标模式一致的事实漂移：**commit 描述已落地但源码实际未改**。
+
+**修复范围限制**（按 red line 第 1 条 + Track 3 文档巡检范围）：
+- 本轮**不修源码**（`server/server_inference.py` 路径默认值改写属于业务代码变更，超出 Track 3 文档巡检范围）
+- 本轮**不改 9 份核心 md / docs 中描述"6-13 已脱敏"的主体措辞**（red line 第 1 条只约束 AGENTS.md / CLAUDE.md 主体，对其他文档保守不触动；且这些描述作为 6-13 commit message 的历史引用，删除会破坏 git 历史完整性）
+- 仅在 AGENTS.md / CLAUDE.md 2026-07-09 增量段（已合规的"仅追加"位置）追加一行事实标注："6-13 commit 描述的 LUO_Zheng 6 路径脱敏**实际未完成**，源码仍硬编码（t2-backend-audit 验证）；建议独立 round `codex/server-inference-path-redact` 专门处理，与 6 处默认值脱敏 + 31 处 fixture 同步替换 + `tests/backendState.test.py:86-121` 测试名替换一并落地"
+
+**lesson**：与 6-06 `23e0c4d` 虚标模式一样 — "commit message 与文档描述脱敏完成 ≠ 源码实际改完"。本次新增的 source-grep 守护**故意不**断言"`server/server_inference.py` 不含 `LUO_Zheng`"，避免固化这个事实漂移；守护方向改为：当未来 round 真做了源码脱敏后，可以单独加这个断言来固化完成状态。
+
 ## 不在本轮修复的过期内容
 
 - README.md 标题/小标题英文（如「项目亮点」「快速上手（≤ 30 秒）」「核心架构」「项目截图」「文档导航」等）：这是 GitHub 仓库首页展示版，按 2026-06-11 拆分定位保留英文（README.md / README.zh-CN.md 双轨制）。

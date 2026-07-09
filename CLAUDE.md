@@ -136,3 +136,4 @@ Python venv 在 `D:\BME2026\BME_CT_Seg\nnunet_env`（fastapi / uvicorn / python-
 - **不变量不变**：不修改任何推理 / 缓存 / SSE / validation / 报告代码；不改变历史 AMOS / FLARE baseline（`b3c528cc9e20` mean Dice 0.924780、`a717dacf42d3` mean Dice 0.926、`86b0153d0a73` mean Dice 0.893127）；cache_key 7 字段、6 类医学影像指标、SSE B1-B4 真实完成描述、AMOS 0117 演示口径决策本身均不动。
 - 新 planning 主题：`.planning/2026-07-09-comprehensive-audit/` 4 份文档落地。
 - `tests/acceptanceDocs.test.ts` 新增 source-grep 守护上述过期修正，防止后续重构回滚。
+- **新发现 8（attempt 2 追加）**：t2-backend-audit 在 2026-07-09 验证源码后确认 `server/server_inference.py:60-77` 实际仍硬编码 6 个 `LUO_Zheng` 路径默认值，未完成脱敏；但 9 份核心 md / docs / `.planning/2026-06-13-doc-consistency-pass/` 均描述"6-13 doc consistency pass 已完成 LUO_Zheng 脱敏"。这是与 6-06 `23e0c4d` 虚标模式一致的事实漂移。**本轮按 Track 3 文档巡检范围不修源码**（red line 第 1 条仅允许 AGENTS.md / CLAUDE.md 仅追加）；建议独立 round `codex/server-inference-path-redact` 处理（6 处默认值 + 31 处 fixture + 测试名）。

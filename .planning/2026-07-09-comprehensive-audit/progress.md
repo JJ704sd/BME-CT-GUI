@@ -29,6 +29,7 @@
 - ✅ AGENTS.md / CLAUDE.md 顶部截至日期标记 + 底部 2026-07-09 增量段（仅追加，不改主体）
 - ✅ `.planning/2026-07-09-comprehensive-audit/` 4 份文档落地
 - ✅ `tests/acceptanceDocs.test.ts` 新增 source-grep 守护
+- ✅ 新发现 8（追加）：9 份 md / docs 描述"6-13 已脱敏 LUO_Zheng"，但 `server/server_inference.py:60-77` 实际仍硬编码 6 路径默认值（t2-backend-audit 验证）；本轮按 red line 第 1 条 + Track 3 文档巡检范围不修源码，仅在 AGENTS.md / CLAUDE.md 2026-07-09 增量段追加事实标注，建议独立 round `codex/server-inference-path-redact` 处理
 
 ## 不在本轮修复
 

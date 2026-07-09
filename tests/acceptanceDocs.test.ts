@@ -125,3 +125,21 @@ assert.equal(
   true,
   "SEGMENTATION_RECENT_ROUNDS.md should reference the current seed_demo_cache.py tool (not the obsolete seed_amos_cache.py)"
 );
+
+// 2026-07-09 Track 3 attempt 2 新发现 8: 9 份 md / docs 描述"6-13 已脱敏 LUO_Zheng" 与源码
+// server/server_inference.py:60-77 实际仍硬编码 6 路径默认值的事实漂移。
+//
+// 本测试守护仅校验 9 份 md / docs 对脱敏动作的描述保持一致，不固化源码脱敏完成状态（避免固化矛盾）。
+// 独立 round `codex/server-inference-path-redact` 完成源码脱敏后，可在本测试末尾加：
+//   assert.equal(
+//     readFileSync(serverInferencePath).includes("LUO_Zheng"),
+//     false,
+//     "server/server_inference.py should not contain LUO_Zheng hardcoded paths after redact round"
+//   );
+// 当前不启用该断言，避免在事实漂移未解决前把矛盾写入 source-grep 守护。
+const serverInferencePath = new URL("../server/server_inference.py", import.meta.url);
+assert.equal(existsSync(serverInferencePath), true, "server/server_inference.py should exist (sanity check for future redact source-grep)");
+assert.ok(
+  true,
+  "新发现 8 placeholder: server_inference.py LUO_Zheng 6 path 实际未脱敏, 已记录到 .planning/2026-07-09-comprehensive-audit/findings.md (attempt 2)"
+);
