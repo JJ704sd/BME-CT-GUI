@@ -246,12 +246,14 @@ def push_heartbeat(job: Job, phase: str) -> None:
       "elapsed_seconds": elapsed,
     }
     try:
+      # Resource snapshot is best-effort: a snapshot failure must not block the heartbeat.
       snapshot = record_job_resource_snapshot(job, f"heartbeat_{phase}")
       event["resource_latest"] = snapshot
     except Exception:
       pass
     push_event(job, event)
   except Exception:
+    # Heartbeat is observability, not control flow. Swallow any push failure.
     pass
 
 
