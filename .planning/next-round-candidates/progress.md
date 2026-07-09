@@ -4,7 +4,7 @@
 
 **状态：** 全部收口。详见 `.planning/2026-06-06-demo-day-wrapup/`（explanation / findings / progress / task_plan 4 文档）。
 
-**背景：** 2026-06-06 是 BME 竞赛答辩演示日的前一天。本轮目标是把所有"演示现场容易翻车"的边缘场景一次性收口：4 个 B 级别演示关键 bug（B1 SSE 进度回退 / B2 取消后残留进度 / B3 后端模型状态对外可读 / B4 SSE 基础异常重试）、演示启动脚本化（`tools/start_local_demo.py` + `docs/demo-day-checklist.md`）、server mode gating 6 路径修复、AMOS 0117 演示口径决策落地。Smoke test 2026-06-06 验证 4 端点全过。
+**背景：** 2026-06-06 是 BME 竞赛答辩演示日的前一天。本轮目标是把所有"演示现场容易翻车"的边缘场景一次性收口：4 个 B 级别演示关键 bug（B1 SSE 进度回退 / B2 取消后残留进度 / B3 后端模型状态对外可读 / B4 SSE 基础异常重试）、演示启动脚本化（`tools/start_local_demo.py` + `docs/demo-day-checklist.md`）、server mode gating 6 路径修复、AMOS 0117 演示口径决策落地。Smoke test 2026-06-06 验证：启动后采样 `/api/samples`（最多 15s）校验 4 例参考病例（AMOS 0117 / FLARE22 Tr 0009 / WORD / AbdomenCT-1K）已就绪。
 
 ## 2026-06-05：HTML 报告两轮美化已完成
 
@@ -40,7 +40,7 @@
 - [x] 4 份 planning 文档落地（`.planning/2026-06-06-demo-day-wrapup/`）
 - [x] `npm test` / `npm run build` 全过
 - [x] `python tests/backendState.test.py` 新增 4 个守护测试全过
-- [x] `python tools/start_local_demo.py` smoke test 4 端点全过
+- [x] `python tools/start_local_demo.py` smoke test：启动后采样 `/api/samples`（最多 15s）校验 4 例参考病例（AMOS 0117 / FLARE22 Tr 0009 / WORD / AbdomenCT-1K）已就绪
 
 ### 2026-06-05 HTML 报告临床报告风格重构 [完成]
 

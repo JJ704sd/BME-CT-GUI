@@ -2,7 +2,7 @@
 
 > 本文档按时间滚动覆写，只保留最近三轮成功或具备诊断价值的推理数据。历史完整记录见 `SEGMENTATION_EXPERIMENT_COMPARISON.md`。
 
-最近更新：2026-06-13
+最近更新：2026-06-27（仓库 HEAD `7c46460` 提交日期；上一轮实质内容同步为 2026-06-13 doc consistency pass）
 
 ## 第 1 轮（最新）— 启动操作手册独立化 + 文档巡检同步
 
@@ -229,7 +229,7 @@
 ## 第 6 轮 — detect_dataset 二轮收紧 + 前端按 dataset 预设 taxonomy
 
 | 项目 | 值 |
-||---|
+|---|---|
 | 日期 | 2026-06-02 |
 | 修复内容 | `detect_dataset()` 收紧：参考覆盖 ckpt 标签 ≥ 0.85 时返回 `None`（`auto` 退化为保底）；前端 `loadReferenceCase()` 按 `referenceCase.dataset` 自动设置 `label_taxonomy` |
 | 受影响逻辑 | `server/taxonomy.py:detect_dataset()`、`src/main.tsx:mapDatasetToLabelTaxonomy()` 与 `loadReferenceCase()` |
@@ -310,7 +310,7 @@
 6. `runtime_target`（`local` vs `server`，互不混用）
 7. `inference_options`（`quality` vs `fast`，TTA、tile_step_size 也算）
 
-**结论：** 本地 4 步演示完整跑通，cache_key 7 字段隔离正确，二次命中耗时 < 5s；AMOS 预热预测的 review 状态（stomach 0.556）属于 5 月 23 日历史推理结果，本次未重训，复跑 AMOS 真实推理会得到更新更准的预测。`tools/seed_demo_cache.py` 幂等可重跑，便于在演示前预热 AMOS 缓存或在新机器上确认 FLARE 缓存存在。
+**结论：** 本地 4 步演示完整跑通，cache_key 7 字段隔离正确，二次命中耗时 < 5s；AMOS 预热预测的 review 状态（stomach 0.556）属于 5 月 23 日历史推理结果，本次未重训。**决策（2026-06-05）**：接受现状，不复跑 AMOS 0117；正式 AMOS 报告基线仍是 `b3c528cc9e20`（mean_dice 0.924780）。cache demo Phase A 命中 2026-05-23 quality profile 历史 review 预测 `009d4efdc5f6`（mean_dice 0.891、stomach 0.556）不替代正式质量基线；如需 quality 模式 AMOS 验证应直接调用 `b3c528cc9e20` 的现有 cache。`tools/seed_demo_cache.py` 幂等可重跑，便于在演示前预热 AMOS 缓存或在新机器上确认 FLARE 缓存存在。
 
 ---
 
