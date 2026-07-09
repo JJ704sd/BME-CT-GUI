@@ -31,11 +31,31 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(r"D:\BME2026\BME_CT_Seg")
-PROTOTYPE = PROJECT_ROOT / "segmentation-gui-prototype"
+def _resolve_prototype_root() -> Path:
+  """Resolve the prototype root directory for the seed script.
+
+  Honours ``SEGMENTATION_PROJECT_ROOT`` (set by RUN_ON_OTHER_PC.md reviewers
+  who placed the prototype anywhere on disk) and falls back to the canonical
+  layout ``<prototype-root>/tools/seed_demo_cache.py``. The fallback uses
+  ``parents[1]`` because ``__file__`` lives two levels deep
+  (``<prototype-root>/tools/seed_demo_cache.py``); this works equally well in
+  the main checkout and inside git worktrees.
+
+  Resolution is explicit so symlinks and ``..`` segments do not break the
+  lookup.
+  """
+  env_root = os.environ.get("SEGMENTATION_PROJECT_ROOT")
+  if env_root and env_root.strip():
+    return Path(env_root.strip()).resolve()
+  return Path(__file__).resolve().parents[1]
+
+
+PROTOTYPE = _resolve_prototype_root()
+PROJECT_ROOT = PROTOTYPE.parent
 WORK_DIR = PROTOTYPE / "server" / "work"
 NNUNET_FILES = PROTOTYPE / "nnunetv2_files"
 
@@ -136,8 +156,7 @@ def check_flare() -> tuple[str, Path] | None:
 
 
 FLARE22_REMAP_REFERENCE = (
-    PROJECT_ROOT
-    / "segmentation-gui-prototype"
+    PROTOTYPE
     / ".test-output"
     / "flare22-tr-0009-quality-20260526"
     / "FLARE22_Tr_0009_label_remapped_to_amos_ids.nii.gz"
@@ -169,7 +188,7 @@ def seed_flare22_validation(checkpoint_sha: str) -> Path | None:
     Returns the validation_summary.json path on success, None if no FLARE cache
     source or remapped reference is available.
     """
-    import importlib.util
+    import importlib
     import sys
 
     flare = check_flare()

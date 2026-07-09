@@ -135,30 +135,6 @@ type ReportState = {
   lastExport: string;
 };
 
-const organSets = {
-  abdomen: [
-    { id: "liver", name: "肝脏", color: "#4fd1a5", score: 96.8, volume: "1421 ml", visible: true, quality: "accepted" },
-    { id: "pancreas", name: "胰腺", color: "#f4b95f", score: 91.4, volume: "72 ml", visible: true, quality: "accepted" },
-    { id: "stomach", name: "胃", color: "#7cc7ff", score: 93.1, volume: "318 ml", visible: true, quality: "review" },
-    { id: "colon", name: "结肠", color: "#ef8aa8", score: 89.7, volume: "514 ml", visible: true, quality: "review" },
-    { id: "gallbladder", name: "胆囊", color: "#a5e567", score: 88.9, volume: "31 ml", visible: false, quality: "review" }
-  ] satisfies Organ[],
-  lung: [
-    { id: "right-lung", name: "右肺", color: "#4fd1a5", score: 95.2, volume: "2520 ml", visible: true, quality: "accepted" },
-    { id: "left-lung", name: "左肺", color: "#7cc7ff", score: 94.7, volume: "2388 ml", visible: true, quality: "accepted" },
-    { id: "airway", name: "气管树", color: "#f4b95f", score: 90.6, volume: "41 ml", visible: true, quality: "review" },
-    { id: "vessel", name: "肺血管", color: "#ef8aa8", score: 88.5, volume: "126 ml", visible: true, quality: "review" },
-    { id: "nodule", name: "肺结节", color: "#a5e567", score: 86.9, volume: "4.8 ml", visible: false, quality: "review" }
-  ] satisfies Organ[],
-  pancreas: [
-    { id: "liver", name: "肝脏", color: "#4fd1a5", score: 95.9, volume: "1368 ml", visible: true, quality: "accepted" },
-    { id: "pancreas", name: "胰腺", color: "#f4b95f", score: 92.6, volume: "83 ml", visible: true, quality: "accepted" },
-    { id: "stomach", name: "胃", color: "#7cc7ff", score: 90.2, volume: "286 ml", visible: true, quality: "review" },
-    { id: "spleen", name: "脾脏", color: "#ef8aa8", score: 91.5, volume: "178 ml", visible: true, quality: "review" },
-    { id: "gallbladder", name: "胆囊", color: "#a5e567", score: 89.4, volume: "38 ml", visible: true, quality: "review" }
-  ] satisfies Organ[]
-};
-
 const realCaseOrgans = buildOrganLayersFromLabels(defaultOrganLabels, []);
 
 const cases: CaseItem[] = [
@@ -249,7 +225,6 @@ const presetOrganMap: Record<string, string[]> = {
   bone: [],
 };
 
-const runSteps = ["数据预处理", "器官候选区定位", "掩膜后处理", "质控指标刷新", "报告草稿同步"];
 const baseLogs = ["演示病例已加载", "支持 PNG/JPG/WebP 与 .nii/.nii.gz 体数据", "侧栏支持导入、删除、质控与报告"];
 const FOOTER_SLICE_COUNT = 7;
 const INITIAL_VOXEL_COORD: VoxelCoord = { x: 256, y: 256, z: 150 };
@@ -465,17 +440,6 @@ function Metric({ label, value }: { label: string; value: string }) {
     <div className="metric">
       <span>{label}</span>
       <strong>{value}</strong>
-    </div>
-  );
-}
-
-function DemoMaskPreview({ src }: { src: string }) {
-  return (
-    <div className="demo-mask-preview">
-      <img src={src} alt="" />
-      <span className="mask-shape mask-liver" />
-      <span className="mask-shape mask-pancreas" />
-      <span className="mask-shape mask-stomach" />
     </div>
   );
 }

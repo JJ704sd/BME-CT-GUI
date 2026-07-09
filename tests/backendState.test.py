@@ -2634,6 +2634,71 @@ def test_validate_against_debug_label_propagates_taxonomy_hint():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_server_source_prunes_dead_helpers():
+    """Server main should not re-introduce the dead helpers pruned in t2-backend-audit.
+
+    model_ready() was a one-liner wrapper around get_model_state()["ready"] with
+    no callers; run_debug_job() was a fake-progress mock (5 sleep(0.35) stages
+    + copy of a fallback label) superseded by run_local_job_pipeline. Both
+    deletions are a hygiene win and were confirmed safe by repo-wide grep
+    (no callers in server/, tools/, tests/, or deployment-packages/ outside
+    historical archive snapshots).
+    """
+    source = SERVER_MAIN.read_text(encoding="utf-8")
+    assert "def model_ready(" not in source
+    assert "def run_debug_job(" not in source
+
+
+def test_persistent_worker_source_drops_dead_imports():
+    """server/persistent_nnunet_worker.py must not import os or pathlib at module top.
+
+    Both were leftover from an earlier draft that read worker paths and env
+    variables; the current implementation communicates with the worker via
+    stdin/stdout JSON lines and does not touch the filesystem or env, so
+    those imports are dead weight and obscure the protocol's true surface.
+    """
+    worker_source = (PROJECT_ROOT / "server" / "persistent_nnunet_worker.py").read_text(encoding="utf-8")
+    # Top-level imports only: a line starting at column 0 is module scope;
+    # any indented `import os` is fine (e.g. lazy import inside a function).
+    top_level_lines = [
+        line for line in worker_source.splitlines()
+        if line and not line.startswith((" ", "\t"))
+    ]
+    for line in top_level_lines:
+        assert not line.startswith("import os"), f"unexpected top-level 'import os': {line!r}"
+        assert not line.startswith("from pathlib import"), f"unexpected top-level 'from pathlib import': {line!r}"
+
+
+def test_seed_demo_cache_drops_dead_importlib_util():
+    """tools/seed_demo_cache.py should import importlib (parent package) only.
+
+    The function seed_flare22_validation previously imported
+    importlib.util but only ever called importlib.import_module(...),
+    so the .util submodule import was dead weight.
+    """
+    seed_source = (PROJECT_ROOT / "tools" / "seed_demo_cache.py").read_text(encoding="utf-8")
+    assert "import importlib.util" not in seed_source
+
+
+def test_rewrite_flare22_source_has_main_guard():
+    """tools/rewrite_flare22_historical_summary.py must guard top-level side effects.
+
+    Pre-audit the module read its source JSON and wrote
+    validation_summary.json at import time, so any consumer that
+    `import`ed the module (e.g. for testing or shared utilities) would
+    trigger file I/O as a side effect. The fix wraps the I/O in
+    rewrite_historical_summary() and exposes main() under a
+    `if __name__ == "__main__":` guard.
+    """
+    rewrite_source = (PROJECT_ROOT / "tools" / "rewrite_flare22_historical_summary.py").read_text(encoding="utf-8")
+    assert 'if __name__ == "__main__":' in rewrite_source
+    assert "def main(" in rewrite_source
+    # Sanity: confirm the top-level SOURCE.read_text call was moved into the function.
+    top_level = rewrite_source.split('if __name__ == "__main__":', 1)[0]
+    assert "SOURCE.read_text" not in top_level
+    assert "TARGET.write_text" not in top_level
+
+
 if __name__ == "__main__":
     test_taxonomy_detects_flare22_and_remaps_label_ids()
     test_taxonomy_detects_partial_flare22_labels_when_ids_are_mismatched()
@@ -2687,3 +2752,7 @@ if __name__ == "__main__":
     test_e2e_inference_failure_flow()
     test_push_heartbeat_emits_progress_event_with_heartbeat_flag()
     test_push_heartbeat_failure_does_not_raise()
+    test_server_source_prunes_dead_helpers()
+    test_persistent_worker_source_drops_dead_imports()
+    test_seed_demo_cache_drops_dead_importlib_util()
+    test_rewrite_flare22_source_has_main_guard()

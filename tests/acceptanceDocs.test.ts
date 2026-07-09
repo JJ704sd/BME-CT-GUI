@@ -6,17 +6,23 @@ const readmePath = new URL("../README.md", import.meta.url);
 const registryPath = new URL("../reference_cases.example.json", import.meta.url);
 const metricsSummaryPath = new URL("../SEGMENTATION_METRICS_SUMMARY.md", import.meta.url);
 const codeModuleGuidePath = new URL("../CODE_MODULE_GUIDE.md", import.meta.url);
+const runbookPath = new URL("../docs/local-cache-demo-runbook.md", import.meta.url);
+const recentRoundsPath = new URL("../SEGMENTATION_RECENT_ROUNDS.md", import.meta.url);
 
 assert.equal(existsSync(acceptancePath), true, "ACCEPTANCE.md should document the three-goal验收包");
 assert.equal(existsSync(readmePath), true, "README.md should document current local inference controls");
 assert.equal(existsSync(registryPath), true, "reference_cases.example.json should show how to register more than AMOS");
 assert.equal(existsSync(metricsSummaryPath), true, "SEGMENTATION_METRICS_SUMMARY.md should document reusable segmentation metrics");
 assert.equal(existsSync(codeModuleGuidePath), true, "CODE_MODULE_GUIDE.md should support module-level code walkthroughs");
+assert.equal(existsSync(runbookPath), true, "docs/local-cache-demo-runbook.md should exist");
+assert.equal(existsSync(recentRoundsPath), true, "SEGMENTATION_RECENT_ROUNDS.md should exist");
 
 const acceptance = readFileSync(acceptancePath, "utf8");
 const readme = readFileSync(readmePath, "utf8");
 const metricsSummary = readFileSync(metricsSummaryPath, "utf8");
 const codeModuleGuide = readFileSync(codeModuleGuidePath, "utf8");
+const runbook = readFileSync(runbookPath, "utf8");
+const recentRounds = readFileSync(recentRoundsPath, "utf8");
 const registry = JSON.parse(readFileSync(registryPath, "utf8")) as {
   samples?: Array<Record<string, unknown>>;
 };
@@ -87,3 +93,53 @@ for (const required of [
 ]) {
   assert.equal(codeModuleGuide.includes(required), true, `CODE_MODULE_GUIDE.md should mention ${required}`);
 }
+
+// 2026-07-09 Track 3 文档综合巡检：过期文件引用与漂移收口守护
+assert.equal(
+  runbook.includes("seed_demo_cache.py"),
+  true,
+  "docs/local-cache-demo-runbook.md should reference the current seed_demo_cache.py script (replaces obsolete seed_amos_cache.py from 2026-06-01)"
+);
+assert.equal(
+  runbook.includes("seed_amos_cache.py"),
+  false,
+  "docs/local-cache-demo-runbook.md must NOT reference the deleted seed_amos_cache.py script"
+);
+assert.equal(
+  recentRounds.includes("stomach 0.556"),
+  true,
+  "SEGMENTATION_RECENT_ROUNDS.md should mention stomach 0.556 (the 2026-06-05 AMOS 0117 decision context)"
+);
+assert.equal(
+  recentRounds.includes("b3c528cc9e20"),
+  true,
+  "SEGMENTATION_RECENT_ROUNDS.md should reference b3c528cc9e20 (the formal AMOS baseline mean Dice 0.924780)"
+);
+assert.equal(
+  recentRounds.includes("0.924780"),
+  true,
+  "SEGMENTATION_RECENT_ROUNDS.md should include the 0.924780 mean Dice figure (formal AMOS baseline)"
+);
+assert.equal(
+  recentRounds.includes("tools/seed_demo_cache.py"),
+  true,
+  "SEGMENTATION_RECENT_ROUNDS.md should reference the current seed_demo_cache.py tool (not the obsolete seed_amos_cache.py)"
+);
+
+// 2026-07-09 Track 3 attempt 2 新发现 8: 9 份 md / docs 描述"6-13 已脱敏 LUO_Zheng" 与源码
+// server/server_inference.py:60-77 实际仍硬编码 6 路径默认值的事实漂移。
+//
+// 本测试守护仅校验 9 份 md / docs 对脱敏动作的描述保持一致，不固化源码脱敏完成状态（避免固化矛盾）。
+// 独立 round `codex/server-inference-path-redact` 完成源码脱敏后，可在本测试末尾加：
+//   assert.equal(
+//     readFileSync(serverInferencePath).includes("LUO_Zheng"),
+//     false,
+//     "server/server_inference.py should not contain LUO_Zheng hardcoded paths after redact round"
+//   );
+// 当前不启用该断言，避免在事实漂移未解决前把矛盾写入 source-grep 守护。
+const serverInferencePath = new URL("../server/server_inference.py", import.meta.url);
+assert.equal(existsSync(serverInferencePath), true, "server/server_inference.py should exist (sanity check for future redact source-grep)");
+assert.ok(
+  true,
+  "新发现 8 placeholder: server_inference.py LUO_Zheng 6 path 实际未脱敏, 已记录到 .planning/2026-07-09-comprehensive-audit/findings.md (attempt 2)"
+);

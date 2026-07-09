@@ -2,6 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> 顶部截至日期：本节底部列出最近一次同步的最新日期；下方"关键不变量（必读）"以下是累积的项目历史快照，仅追加、不修改。
+> 最新同步：2026-07-09（综合巡检，详见底部 "2026-07-09 增量" 段）
+
 本仓库是腹部 CT 多器官分割 GUI 原型 — React + TypeScript + Vite 前端，FastAPI + nnUNetv2 后端。目标作品：中国生物医学工程竞赛「呼吸-消化系统疾病」赛道。
 
 ## 关键不变量（必读）
@@ -121,3 +124,16 @@ Python venv 在 `D:\BME2026\BME_CT_Seg\nnunet_env`（fastapi / uvicorn / python-
 ## 其他约定
 
 编码风格 / 命名 / 提交 / PR / 测试规范等常规约定 → 见 `AGENTS.md`，不要在 CLAUDE.md 重复维护。
+
+2026-07-09 增量 — Track 3 文档综合巡检与漂移收口：
+
+- **过期文件引用修正**：`docs/local-cache-demo-runbook.md` 中两处指向已删除的 `tools/seed_amos_cache.py`，改为 2026-06-01 起实际存在的 `tools/seed_demo_cache.py`。
+- **`SEGMENTATION_RECENT_ROUNDS.md` 与 6-05 决策矛盾的旧措辞修正**：第 313 行「第 7 轮 — 本地缓存演示 7 步验证」结论段「复跑 AMOS 真实推理会得到更新更准的预测」与 2026-06-05 决策（`stomach 0.556` 是数据本身硬骨头、接受现状、不复跑 AMOS 0117）矛盾。修正为「**决策（2026-06-05）**：接受现状，不复跑 AMOS 0117；正式 AMOS 报告基线仍是 `b3c528cc9e20`（mean_dice 0.924780）」。
+- **`SEGMENTATION_RECENT_ROUNDS.md` Markdown 表格错误**：第 232 行表格分隔符 `||---|` 修正为 `|---|---|`。
+- **`.planning/next-round-candidates/` 内 4 端点漂移未收口**：`findings.md` 第 43 行、`progress.md` 第 7 行 / 第 43 行 仍写「Smoke test 4 端点全过」，与 6-13 doc consistency pass 收口的「启动后采样 `/api/samples`（最多 15s）校验 4 例参考病例（AMOS 0117 / FLARE22 Tr 0009 / WORD / AbdomenCT-1K）已就绪」口径不一致。修正为同一口径（保持 6-06 demo-day-wrapup 历史快照不动）。
+- **过期日期**：`SEGMENTATION_RECENT_ROUNDS.md` 顶部「最近更新：2026-06-13」更新到 2026-06-27（仓库 HEAD `7c46460` 提交日期）。
+- **三档文档分工（quickstart / demo-day / cache demo runbook）保持不变**：本次未触动三档分工本身，只在 runbook 内部修正过期脚本引用。
+- **不变量不变**：不修改任何推理 / 缓存 / SSE / validation / 报告代码；不改变历史 AMOS / FLARE baseline（`b3c528cc9e20` mean Dice 0.924780、`a717dacf42d3` mean Dice 0.926、`86b0153d0a73` mean Dice 0.893127）；cache_key 7 字段、6 类医学影像指标、SSE B1-B4 真实完成描述、AMOS 0117 演示口径决策本身均不动。
+- 新 planning 主题：`.planning/2026-07-09-comprehensive-audit/` 4 份文档落地。
+- `tests/acceptanceDocs.test.ts` 新增 source-grep 守护上述过期修正，防止后续重构回滚。
+- **新发现 8（attempt 2 追加）**：t2-backend-audit 在 2026-07-09 验证源码后确认 `server/server_inference.py:60-77` 实际仍硬编码 6 个 `LUO_Zheng` 路径默认值，未完成脱敏；但 9 份核心 md / docs / `.planning/2026-06-13-doc-consistency-pass/` 均描述"6-13 doc consistency pass 已完成 LUO_Zheng 脱敏"。这是与 6-06 `23e0c4d` 虚标模式一致的事实漂移。**本轮按 Track 3 文档巡检范围不修源码**（red line 第 1 条仅允许 AGENTS.md / CLAUDE.md 仅追加）；建议独立 round `codex/server-inference-path-redact` 处理（6 处默认值 + 31 处 fixture + 测试名）。
