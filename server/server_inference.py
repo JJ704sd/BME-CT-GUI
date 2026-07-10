@@ -57,8 +57,12 @@ def _path_env(env: Mapping[str, str], name: str, default: str) -> Path:
 
 def get_server_inference_config(env: Mapping[str, str] | None = None) -> ServerInferenceConfig:
   source = env or os.environ
-  nnunet_raw = _path_env(source, "SEGMENTATION_SERVER_NNUNET_RAW", "/mnt/data0/LUO_Zheng/nnUNet_raw")
-  nnunet_results = _path_env(source, "SEGMENTATION_SERVER_NNUNET_RESULTS", "/mnt/data0/LUO_Zheng/nnUNet_results")
+  # 6 个 server 路径默认值已脱敏以避免路径泄露。
+  # 部署时必须显式设置 SEGMENTATION_SERVER_* 环境变量；未设置时此占位字符串
+  # 仍会被传给 Path()，导致后续操作因路径不存在而失败 — 这是预期的 fail-closed 行为。
+  _REDACTED = "<需通过环境变量 SEGMENTATION_SERVER_{KEY} 显式设置；默认值已脱敏>"
+  nnunet_raw = _path_env(source, "SEGMENTATION_SERVER_NNUNET_RAW", _REDACTED.format(KEY="NNUNET_RAW"))
+  nnunet_results = _path_env(source, "SEGMENTATION_SERVER_NNUNET_RESULTS", _REDACTED.format(KEY="NNUNET_RESULTS"))
   dataset_id = source.get("SEGMENTATION_SERVER_DATASET_ID", "1").strip() or "1"
   configuration = source.get("SEGMENTATION_SERVER_CONFIG", "3d_fullres").strip() or "3d_fullres"
   plans = source.get("SEGMENTATION_SERVER_PLANS", "nnUNetResEncUNetXLPlans").strip() or "nnUNetResEncUNetXLPlans"
@@ -67,14 +71,14 @@ def get_server_inference_config(env: Mapping[str, str] | None = None) -> ServerI
   if len(gpus) < len(folds):
     gpus = gpus + tuple(gpus[-1] for _ in range(len(folds) - len(gpus)))
   dataset_json_default = nnunet_results / "Dataset001_AMOS22" / f"nnUNetTrainer__{plans}__{configuration}" / "dataset.json"
-  evaluate_script = source.get("SEGMENTATION_SERVER_EVALUATE_SCRIPT", "/mnt/data0/LUO_Zheng/evaluate_full.py").strip()
-  labels_dir = source.get("SEGMENTATION_SERVER_LABELS_DIR", "/mnt/data0/LUO_Zheng/amos22/amos22/labelsVa").strip()
+  evaluate_script = source.get("SEGMENTATION_SERVER_EVALUATE_SCRIPT", _REDACTED.format(KEY="EVALUATE_SCRIPT")).strip()
+  labels_dir = source.get("SEGMENTATION_SERVER_LABELS_DIR", _REDACTED.format(KEY="LABELS_DIR")).strip()
   dataset_json = source.get("SEGMENTATION_SERVER_DATASET_JSON", str(dataset_json_default)).strip()
   return ServerInferenceConfig(
     nnunet_raw=nnunet_raw,
-    nnunet_preprocessed=_path_env(source, "SEGMENTATION_SERVER_NNUNET_PREPROCESSED", "/mnt/data0/LUO_Zheng/nnUNet_preprocessed"),
+    nnunet_preprocessed=_path_env(source, "SEGMENTATION_SERVER_NNUNET_PREPROCESSED", _REDACTED.format(KEY="NNUNET_PREPROCESSED")),
     nnunet_results=nnunet_results,
-    output_root=_path_env(source, "SEGMENTATION_SERVER_OUTPUT_ROOT", "/mnt/data0/LUO_Zheng/result/gui_jobs"),
+    output_root=_path_env(source, "SEGMENTATION_SERVER_OUTPUT_ROOT", _REDACTED.format(KEY="OUTPUT_ROOT")),
     dataset_id=dataset_id,
     configuration=configuration,
     plans=plans,
