@@ -83,7 +83,7 @@ def test_model_state_reports_missing_required_files():
     assert state["ready"] is False
 
 
-def test_server_inference_config_reads_luozheng_runtime_env():
+def test_server_inference_config_reads_user_eval_env():
     server = load_server_module()
 
     with patch.dict(os.environ, {
@@ -92,13 +92,13 @@ def test_server_inference_config_reads_luozheng_runtime_env():
         "SEGMENTATION_SERVER_DATASET_ID": "1",
         "SEGMENTATION_SERVER_CONFIG": "3d_fullres",
         "SEGMENTATION_SERVER_PLANS": "nnUNetResEncUNetXLPlans",
-        "SEGMENTATION_SERVER_NNUNET_RAW": "/mnt/data0/LUO_Zheng/nnUNet_raw",
-        "SEGMENTATION_SERVER_NNUNET_PREPROCESSED": "/mnt/data0/LUO_Zheng/nnUNet_preprocessed",
-        "SEGMENTATION_SERVER_NNUNET_RESULTS": "/mnt/data0/LUO_Zheng/nnUNet_results",
-        "SEGMENTATION_SERVER_OUTPUT_ROOT": "/mnt/data0/LUO_Zheng/result/gui_jobs",
-        "SEGMENTATION_SERVER_EVALUATE_SCRIPT": "/mnt/data0/LUO_Zheng/evaluate_full.py",
-        "SEGMENTATION_SERVER_LABELS_DIR": "/mnt/data0/LUO_Zheng/amos22/amos22/labelsVa",
-        "SEGMENTATION_SERVER_DATASET_JSON": "/mnt/data0/LUO_Zheng/nnUNet_results/Dataset001_AMOS22/nnUNetTrainer__nnUNetResEncUNetXLPlans__3d_fullres/dataset.json",
+        "SEGMENTATION_SERVER_NNUNET_RAW": "/mnt/data0/user_eval/nnUNet_raw",
+        "SEGMENTATION_SERVER_NNUNET_PREPROCESSED": "/mnt/data0/user_eval/nnUNet_preprocessed",
+        "SEGMENTATION_SERVER_NNUNET_RESULTS": "/mnt/data0/user_eval/nnUNet_results",
+        "SEGMENTATION_SERVER_OUTPUT_ROOT": "/mnt/data0/user_eval/result/gui_jobs",
+        "SEGMENTATION_SERVER_EVALUATE_SCRIPT": "/mnt/data0/user_eval/evaluate_full.py",
+        "SEGMENTATION_SERVER_LABELS_DIR": "/mnt/data0/user_eval/amos22/amos22/labelsVa",
+        "SEGMENTATION_SERVER_DATASET_JSON": "/mnt/data0/user_eval/nnUNet_results/Dataset001_AMOS22/nnUNetTrainer__nnUNetResEncUNetXLPlans__3d_fullres/dataset.json",
         "SEGMENTATION_SERVER_PREPROCESS_WORKERS": "4",
         "SEGMENTATION_SERVER_ENSEMBLE_PROCESSES": "8",
     }, clear=True):
@@ -109,13 +109,13 @@ def test_server_inference_config_reads_luozheng_runtime_env():
     assert config.dataset_id == "1"
     assert config.configuration == "3d_fullres"
     assert config.plans == "nnUNetResEncUNetXLPlans"
-    assert config.nnunet_raw == Path("/mnt/data0/LUO_Zheng/nnUNet_raw")
-    assert config.nnunet_preprocessed == Path("/mnt/data0/LUO_Zheng/nnUNet_preprocessed")
-    assert config.nnunet_results == Path("/mnt/data0/LUO_Zheng/nnUNet_results")
-    assert config.output_root == Path("/mnt/data0/LUO_Zheng/result/gui_jobs")
-    assert config.evaluate_script == Path("/mnt/data0/LUO_Zheng/evaluate_full.py")
-    assert config.labels_dir == Path("/mnt/data0/LUO_Zheng/amos22/amos22/labelsVa")
-    assert config.dataset_json == Path("/mnt/data0/LUO_Zheng/nnUNet_results/Dataset001_AMOS22/nnUNetTrainer__nnUNetResEncUNetXLPlans__3d_fullres/dataset.json")
+    assert config.nnunet_raw == Path("/mnt/data0/user_eval/nnUNet_raw")
+    assert config.nnunet_preprocessed == Path("/mnt/data0/user_eval/nnUNet_preprocessed")
+    assert config.nnunet_results == Path("/mnt/data0/user_eval/nnUNet_results")
+    assert config.output_root == Path("/mnt/data0/user_eval/result/gui_jobs")
+    assert config.evaluate_script == Path("/mnt/data0/user_eval/evaluate_full.py")
+    assert config.labels_dir == Path("/mnt/data0/user_eval/amos22/amos22/labelsVa")
+    assert config.dataset_json == Path("/mnt/data0/user_eval/nnUNet_results/Dataset001_AMOS22/nnUNetTrainer__nnUNetResEncUNetXLPlans__3d_fullres/dataset.json")
     assert config.preprocess_workers == 4
     assert config.ensemble_processes == 8
 
@@ -213,8 +213,9 @@ def test_server_runtime_ready_does_not_require_local_model_files():
 
 def test_server_runtime_reports_missing_server_paths():
     """runtime_target=server 必须严格检查 6 个 server 路径：缺少时 missing
-    包含对应项；这样 create_job 不会因 Linux 默认路径在 Windows 上
-    /mnt/data0/... 不存在而误判 ready。"""
+    包含对应项；这样 create_job 不会因 server 路径默认值（已脱敏占位符
+    "<需通过环境变量 SEGMENTATION_SERVER_* 显式设置>"）在真实环境上不存在
+    而误判 ready。"""
     server = load_server_module()
 
     base = make_test_output_dir("server-runtime-missing-server-paths")
@@ -309,9 +310,9 @@ def test_health_and_models_expose_server_runtime_config():
             "plans": "nnUNetResEncUNetXLPlans",
             "folds": ["0", "1", "2", "3", "4"],
             "gpus": ["0", "1", "2", "3", "4"],
-            "output_root": "/mnt/data0/LUO_Zheng/result/gui_jobs",
-            "evaluate_script": "/mnt/data0/LUO_Zheng/evaluate_full.py",
-            "dataset_json": "/mnt/data0/LUO_Zheng/nnUNet_results/Dataset001_AMOS22/nnUNetTrainer__nnUNetResEncUNetXLPlans__3d_fullres/dataset.json",
+            "output_root": "/mnt/data0/user_eval/result/gui_jobs",
+            "evaluate_script": "/mnt/data0/user_eval/evaluate_full.py",
+            "dataset_json": "/mnt/data0/user_eval/nnUNet_results/Dataset001_AMOS22/nnUNetTrainer__nnUNetResEncUNetXLPlans__3d_fullres/dataset.json",
         },
     }
 
@@ -2058,19 +2059,19 @@ def test_server_fold_ensemble_and_evaluate_commands_match_5gpu_script():
         "SEGMENTATION_SERVER_DATASET_ID": "1",
         "SEGMENTATION_SERVER_CONFIG": "3d_fullres",
         "SEGMENTATION_SERVER_PLANS": "nnUNetResEncUNetXLPlans",
-        "SEGMENTATION_SERVER_NNUNET_RAW": "/mnt/data0/LUO_Zheng/nnUNet_raw",
-        "SEGMENTATION_SERVER_NNUNET_PREPROCESSED": "/mnt/data0/LUO_Zheng/nnUNet_preprocessed",
-        "SEGMENTATION_SERVER_NNUNET_RESULTS": "/mnt/data0/LUO_Zheng/nnUNet_results",
-        "SEGMENTATION_SERVER_OUTPUT_ROOT": "/mnt/data0/LUO_Zheng/result/gui_jobs",
-        "SEGMENTATION_SERVER_EVALUATE_SCRIPT": "/mnt/data0/LUO_Zheng/evaluate_full.py",
-        "SEGMENTATION_SERVER_LABELS_DIR": "/mnt/data0/LUO_Zheng/amos22/amos22/labelsVa",
-        "SEGMENTATION_SERVER_DATASET_JSON": "/mnt/data0/LUO_Zheng/nnUNet_results/Dataset001_AMOS22/nnUNetTrainer__nnUNetResEncUNetXLPlans__3d_fullres/dataset.json",
+        "SEGMENTATION_SERVER_NNUNET_RAW": "/mnt/data0/user_eval/nnUNet_raw",
+        "SEGMENTATION_SERVER_NNUNET_PREPROCESSED": "/mnt/data0/user_eval/nnUNet_preprocessed",
+        "SEGMENTATION_SERVER_NNUNET_RESULTS": "/mnt/data0/user_eval/nnUNet_results",
+        "SEGMENTATION_SERVER_OUTPUT_ROOT": "/mnt/data0/user_eval/result/gui_jobs",
+        "SEGMENTATION_SERVER_EVALUATE_SCRIPT": "/mnt/data0/user_eval/evaluate_full.py",
+        "SEGMENTATION_SERVER_LABELS_DIR": "/mnt/data0/user_eval/amos22/amos22/labelsVa",
+        "SEGMENTATION_SERVER_DATASET_JSON": "/mnt/data0/user_eval/nnUNet_results/Dataset001_AMOS22/nnUNetTrainer__nnUNetResEncUNetXLPlans__3d_fullres/dataset.json",
         "SEGMENTATION_SERVER_PREPROCESS_WORKERS": "4",
         "SEGMENTATION_SERVER_ENSEMBLE_PROCESSES": "8",
     })
 
-    input_dir = Path("/mnt/data0/LUO_Zheng/gui_jobs/job001/input")
-    output_prefix = Path("/mnt/data0/LUO_Zheng/result/gui_jobs/job001/job001")
+    input_dir = Path("/mnt/data0/user_eval/gui_jobs/job001/input")
+    output_prefix = Path("/mnt/data0/user_eval/result/gui_jobs/job001/job001")
     fold_commands = server.build_server_fold_commands(config, input_dir, output_prefix)
 
     assert [(item.fold, item.gpu) for item in fold_commands] == [
@@ -2095,7 +2096,7 @@ def test_server_fold_ensemble_and_evaluate_commands_match_5gpu_script():
     assert fold_commands[4].env["CUDA_VISIBLE_DEVICES"] == "4"
     assert fold_commands[4].output_dir == Path(str(output_prefix) + "_f4")
 
-    ensemble_dir = Path("/mnt/data0/LUO_Zheng/result/gui_jobs/job001/ensemble")
+    ensemble_dir = Path("/mnt/data0/user_eval/result/gui_jobs/job001/ensemble")
     ensemble_command = server.build_server_ensemble_command(config, [item.output_dir for item in fold_commands], ensemble_dir)
     assert ensemble_command == [
         "nnUNetv2_ensemble",
@@ -2112,11 +2113,11 @@ def test_server_fold_ensemble_and_evaluate_commands_match_5gpu_script():
     evaluate_command = server.build_server_evaluate_command(config, ensemble_dir)
     assert evaluate_command == [
         "python",
-        "/mnt/data0/LUO_Zheng/evaluate_full.py",
+        "/mnt/data0/user_eval/evaluate_full.py",
         str(ensemble_dir),
-        "/mnt/data0/LUO_Zheng/amos22/amos22/labelsVa",
+        "/mnt/data0/user_eval/amos22/amos22/labelsVa",
         "--dataset_json",
-        "/mnt/data0/LUO_Zheng/nnUNet_results/Dataset001_AMOS22/nnUNetTrainer__nnUNetResEncUNetXLPlans__3d_fullres/dataset.json",
+        "/mnt/data0/user_eval/nnUNet_results/Dataset001_AMOS22/nnUNetTrainer__nnUNetResEncUNetXLPlans__3d_fullres/dataset.json",
         "--np", "8",
     ]
 
