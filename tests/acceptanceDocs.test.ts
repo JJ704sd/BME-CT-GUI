@@ -126,20 +126,69 @@ assert.equal(
   "SEGMENTATION_RECENT_ROUNDS.md should reference the current seed_demo_cache.py tool (not the obsolete seed_amos_cache.py)"
 );
 
-// 2026-07-09 Track 3 attempt 2 新发现 8: 9 份 md / docs 描述"6-13 已脱敏 LUO_Zheng" 与源码
-// server/server_inference.py:60-77 实际仍硬编码 6 路径默认值的事实漂移。
+// 2026-07-10 Track 4 真实脱敏收口：把 7-09 新发现 8 的"6-13 虚标"实际落地。
 //
-// 本测试守护仅校验 9 份 md / docs 对脱敏动作的描述保持一致，不固化源码脱敏完成状态（避免固化矛盾）。
-// 独立 round `codex/server-inference-path-redact` 完成源码脱敏后，可在本测试末尾加：
-//   assert.equal(
-//     readFileSync(serverInferencePath).includes("LUO_Zheng"),
-//     false,
-//     "server/server_inference.py should not contain LUO_Zheng hardcoded paths after redact round"
-//   );
-// 当前不启用该断言，避免在事实漂移未解决前把矛盾写入 source-grep 守护。
+// 1) server/server_inference.py 默认值已替换为占位字符串，不再含真实 PII（LUO_Zheng / LU0_Zheng）。
+// 2) tests/backendState.test.py 31 处 fixture 路径同步为 user_eval 占位（功能等价）。
+// 3) 测试名 test_server_inference_config_reads_luozheng_runtime_env → test_server_inference_config_reads_user_eval_env。
+// 守护失败意味着有人重新引入真实用户名路径或撕掉脱敏。
 const serverInferencePath = new URL("../server/server_inference.py", import.meta.url);
-assert.equal(existsSync(serverInferencePath), true, "server/server_inference.py should exist (sanity check for future redact source-grep)");
-assert.ok(
-  true,
-  "新发现 8 placeholder: server_inference.py LUO_Zheng 6 path 实际未脱敏, 已记录到 .planning/2026-07-09-comprehensive-audit/findings.md (attempt 2)"
+const backendStateTestPath = new URL("./backendState.test.py", import.meta.url);
+assert.equal(existsSync(serverInferencePath), true, "server/server_inference.py should exist for path-redact source-grep");
+assert.equal(existsSync(backendStateTestPath), true, "tests/backendState.test.py should exist for path-redact source-grep");
+
+const serverInferenceSource = readFileSync(serverInferencePath, "utf8");
+assert.equal(
+  serverInferenceSource.includes("LUO_Zheng"),
+  false,
+  "server/server_inference.py must not hardcode LUO_Zheng in any path default or env-var fallback"
 );
+assert.equal(
+  serverInferenceSource.includes("LU0_Zheng"),
+  false,
+  "server/server_inference.py must not hardcode the LU0_Zheng spelling-typo variant"
+);
+assert.equal(
+  serverInferenceSource.includes("/mnt/data0/"),
+  false,
+  "server/server_inference.py must not embed /mnt/data0/ paths (PII prefix)"
+);
+
+const backendStateSource = readFileSync(backendStateTestPath, "utf8");
+assert.equal(
+  backendStateSource.toLowerCase().includes("luozheng"),
+  false,
+  "tests/backendState.test.py must not reference the LUO_Zheng personal directory (case-insensitive)"
+);
+assert.equal(
+  backendStateSource.includes("test_server_inference_config_reads_luozheng_runtime_env"),
+  false,
+  "test_server_inference_config_reads_luozheng_runtime_env must be renamed to user_eval_env equivalent"
+);
+assert.ok(
+  backendStateSource.includes("test_server_inference_config_reads_user_eval_env"),
+  "tests/backendState.test.py must define test_server_inference_config_reads_user_eval_env as the renamed test"
+);
+
+// 6 个 SEGMENTATION_SERVER_* key 的默认值必须走 _REDACTED 占位常量（不允许再退回硬编码真实路径）。
+// _REDACTED 字符串本身含 "需通过环境变量" 标记；用同一个常量复用避免重复。
+assert.ok(
+  serverInferenceSource.includes("需通过环境变量"),
+  "server/server_inference.py must define a redaction placeholder template containing '需通过环境变量'"
+);
+for (const key of [
+  "SEGMENTATION_SERVER_NNUNET_RAW",
+  "SEGMENTATION_SERVER_NNUNET_RESULTS",
+  "SEGMENTATION_SERVER_EVALUATE_SCRIPT",
+  "SEGMENTATION_SERVER_LABELS_DIR",
+  "SEGMENTATION_SERVER_NNUNET_PREPROCESSED",
+  "SEGMENTATION_SERVER_OUTPUT_ROOT",
+]) {
+  const lines = serverInferenceSource.split("\n").filter((line) => line.includes(key));
+  assert.ok(lines.length > 0, `server/server_inference.py must reference ${key}`);
+  const usesRedacted = lines.every((line) => line.includes("_REDACTED"));
+  assert.ok(
+    usesRedacted,
+    `${key} default must route through _REDACTED placeholder; actual line: ${lines.join(" | ")}`
+  );
+}
