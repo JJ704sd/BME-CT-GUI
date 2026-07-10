@@ -137,3 +137,15 @@ Python venv 在 `D:\BME2026\BME_CT_Seg\nnunet_env`（fastapi / uvicorn / python-
 - 新 planning 主题：`.planning/2026-07-09-comprehensive-audit/` 4 份文档落地。
 - `tests/acceptanceDocs.test.ts` 新增 source-grep 守护上述过期修正，防止后续重构回滚。
 - **新发现 8（attempt 2 追加）**：t2-backend-audit 在 2026-07-09 验证源码后确认 `server/server_inference.py:60-77` 实际仍硬编码 6 个 `LUO_Zheng` 路径默认值，未完成脱敏；但 9 份核心 md / docs / `.planning/2026-06-13-doc-consistency-pass/` 均描述"6-13 doc consistency pass 已完成 LUO_Zheng 脱敏"。这是与 6-06 `23e0c4d` 虚标模式一致的事实漂移。**本轮按 Track 3 文档巡检范围不修源码**（red line 第 1 条仅允许 AGENTS.md / CLAUDE.md 仅追加）；建议独立 round `codex/server-inference-path-redact` 处理（6 处默认值 + 31 处 fixture + 测试名）。
+
+2026-07-10 增量 — Track 4 path-redact 真实落地（补 6-13 虚标 + 7-09 新发现 8）：
+
+- **独立 round `codex/audit-t4-path-redact` 在 worktree 上提交 4 个 commit 真实改源码**（不是只改 commit 描述 / 文档）：
+  - `8c4e1ef` fix(server): 落地 6 个 server 路径默认值脱敏（补 6-13 虚标） — 改 `server/server_inference.py:60-77` 共 6 处默认值（`SEGMENTATION_SERVER_NNUNET_RAW` / `_RESULTS` / `_PREPROCESSED` / `_EVALUATE_SCRIPT` / `_LABELS_DIR` / `_OUTPUT_ROOT`）从 `mnt/data0/<personal>/...` 改为 `_REDACTED` 占位常量。占位字符串 `<需通过环境变量 SEGMENTATION_SERVER_{KEY} 显式设置；默认值已脱敏>` 含"需通过环境变量"语义标记，部署时必须显式 export；未设置时占位字符串被传给 `Path()`，后续操作因路径不存在而失败，是预期的 fail-closed 行为。
+  - `68d17de` test(backend): 同步 31 fixture 路径到 user_eval + 替换测试名 — 改 `tests/backendState.test.py` 共 31 处 fixture 字面量中的个人目录段 `LUO_Zheng` → `user_eval`（7+7 env var 段 / 7 断言段 / 3 mock 段 / 3 input/output dir 段 / 3 evaluate command args 段 / 1 docstring 段），功能等价；测试函数 `test_server_inference_config_reads_luozheng_runtime_env` → `test_server_inference_config_reads_user_eval_env`。
+  - `6d5ce6f` test: source-grep 守护 server_inference.py 无 LUO_Zheng 字面量 — 改 `tests/acceptanceDocs.test.ts` 把 7-09 attempt 2 末尾的占位 `assert.ok(true, "...placeholder...")` 替换为真实 source-grep 守护：5 类断言（LUO_Zheng / LU0_Zheng / `/mnt/data0/` 前缀 / backendState.test.py case-insensitive luozheng / 旧测试名消失 + 新测试名出现）+ 6 个 `SEGMENTATION_SERVER_*` key 引用行必须走 `_REDACTED` 常量 + `_REDACTED` 字符串必须含"需通过环境变量"标记。
+  - `3d47b8a` test: 加 pathRedact.test.py 行为守护 — 新增 `tests/pathRedact.test.py` 共 6 项 unittest（2 项 source-grep 双重校验 + 4 项 helper 自检：clean file pass / LUO_Zheng 检测 / LU0_Zheng 拼写 typo 检测 / mavis-trash 清理钩子）；tearDown 优先 `mavis-trash` 走回收站，CLI 不可用时退回 `shutil.rmtree` 兜底。
+- **执行结果**：`npm test` exit 0（10 个测试套件全过），`npm run build` tsc + vite build 干净（dist 392.91 kB），`python tests/pathRedact.test.py` 6/6 PASS，runtime 0.033s。
+- **branch 状态**：4 commits ahead of `origin/main`，待 push 到 `origin/codex/audit-t4-path-redact`。
+- **不变量保持**：不修改任何推理 / 缓存 / SSE / validation / 报告代码（`server/main.py` / `server/taxonomy.py` / `src/main.tsx` / `src/inference/inferenceClient.ts` / `src/report/exportReport.ts` 全未触）；不改变历史 AMOS / FLARE baseline（`b3c528cc9e20` mean Dice 0.924780 / `a717dacf42d3` 0.926 / `86b0153d0a73` 0.893127）；cache_key 7 字段、6 类医学影像指标、SSE B1-B4 真实完成描述、AMOS 0117 演示口径决策本身均不动；三档文档分工（quickstart / demo-day / cache demo runbook）保持不变。
+- **本轮 AGENTS.md / CLAUDE.md 仅追加**：上文 7-09 attempt 2 段保留不动（事实漂移记录仍有效，作为历史快照），新增 2026-07-10 增量段报告真实落地结果。
